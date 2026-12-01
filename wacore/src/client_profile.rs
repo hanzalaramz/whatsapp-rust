@@ -29,6 +29,16 @@ pub struct ClientProfile {
     /// `UserAgent.locale_country_iso31661_alpha2` (ISO-3166-1 alpha-2,
     /// e.g. "BR"). The previous hardcoded `"en"` is not a valid country code.
     pub locale_country: String,
+    /// Optional 4th app-version component (`UserAgent.AppVersion.quaternary`)
+    /// used by native mobile builds (e.g. `2.26.x.y`). `None` for WA Web.
+    pub app_version_quaternary: Option<u32>,
+    /// Optional `UserAgent.os_build_number` (e.g. `"UP1A.231005.007"`).
+    /// When `None`, falls back to `os_version` to preserve WA Web behavior.
+    pub os_build_number: Option<String>,
+    /// Optional `UserAgent.mcc` (mobile country code). Defaults to `"000"`.
+    pub mcc: Option<String>,
+    /// Optional `UserAgent.mnc` (mobile network code). Defaults to `"000"`.
+    pub mnc: Option<String>,
 }
 
 impl Default for ClientProfile {
@@ -50,6 +60,10 @@ impl ClientProfile {
             phone_id: None,
             locale_language: "en".to_string(),
             locale_country: "US".to_string(),
+            app_version_quaternary: None,
+            os_build_number: None,
+            mcc: None,
+            mnc: None,
         }
     }
 
@@ -77,6 +91,10 @@ impl ClientProfile {
             phone_id: None,
             locale_language: "en".to_string(),
             locale_country: "US".to_string(),
+            app_version_quaternary: None,
+            os_build_number: None,
+            mcc: None,
+            mnc: None,
         }
     }
 
@@ -92,6 +110,10 @@ impl ClientProfile {
             phone_id: None,
             locale_language: "en".to_string(),
             locale_country: "US".to_string(),
+            app_version_quaternary: None,
+            os_build_number: None,
+            mcc: None,
+            mnc: None,
         }
     }
 
@@ -107,6 +129,10 @@ impl ClientProfile {
             phone_id: None,
             locale_language: "en".to_string(),
             locale_country: "US".to_string(),
+            app_version_quaternary: None,
+            os_build_number: None,
+            mcc: None,
+            mnc: None,
         }
     }
 
@@ -122,6 +148,10 @@ impl ClientProfile {
             phone_id: None,
             locale_language: "en".to_string(),
             locale_country: "US".to_string(),
+            app_version_quaternary: None,
+            os_build_number: None,
+            mcc: None,
+            mnc: None,
         }
     }
 
@@ -137,7 +167,48 @@ impl ClientProfile {
             phone_id: None,
             locale_language: "en".to_string(),
             locale_country: "US".to_string(),
+            app_version_quaternary: None,
+            os_build_number: None,
+            mcc: None,
+            mnc: None,
         }
+    }
+
+    pub fn with_manufacturer(mut self, manufacturer: impl Into<String>) -> Self {
+        self.manufacturer = manufacturer.into();
+        self
+    }
+
+    pub fn with_device(mut self, device: impl Into<String>) -> Self {
+        self.device = device.into();
+        self
+    }
+
+    pub fn with_os_build_number(mut self, build: impl Into<String>) -> Self {
+        self.os_build_number = Some(build.into());
+        self
+    }
+
+    pub fn with_app_version_quaternary(mut self, quaternary: u32) -> Self {
+        self.app_version_quaternary = Some(quaternary);
+        self
+    }
+
+    pub fn with_phone_id(mut self, phone_id: impl Into<String>) -> Self {
+        self.phone_id = Some(phone_id.into());
+        self
+    }
+
+    pub fn with_locale(mut self, language: impl Into<String>, country: impl Into<String>) -> Self {
+        self.locale_language = language.into();
+        self.locale_country = country.into();
+        self
+    }
+
+    pub fn with_mcc_mnc(mut self, mcc: impl Into<String>, mnc: impl Into<String>) -> Self {
+        self.mcc = Some(mcc.into());
+        self.mnc = Some(mnc.into());
+        self
     }
 }
 

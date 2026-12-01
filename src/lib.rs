@@ -667,6 +667,8 @@ pub use features::{CreatedEvent, CreatedPoll, EventRef, MexDoc, MexOperation, Po
 
 pub use features::{ProfilePictureRequest, ProfilePictureTarget, ProfilePictureType};
 
+pub mod android_companion;
+pub use android_companion::AndroidCompanionConfig;
 pub mod bot;
 pub use bot::{
     BotRunOutcome, BotShutdownReport, CallbackEventHandler, EventDelivery, EventDeliveryStats,
@@ -684,6 +686,7 @@ pub mod version;
 /// One-import surface for the common bot path:
 /// `use whatsapp_rust::prelude::*;`.
 pub mod prelude {
+    pub use crate::android_companion::AndroidCompanionConfig;
     pub use crate::bot::{Bot, BotBuilder, BotHandle, EventDelivery, MessageContext};
     pub use crate::bot::{
         BotRunOutcome, BotShutdownReport, CallbackEventHandler, EventDeliveryStats,

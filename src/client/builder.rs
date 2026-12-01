@@ -174,6 +174,9 @@ pub struct ClientOptions {
     /// Intended for an application's CDN or local TLS fixtures. No redirects are allowed.
     /// TLS trust remains the responsibility of the injected HTTP client.
     pub additional_static_media_hosts: Vec<wacore::download::MediaHost>,
+    /// Optional explicit media HTTP/routing profile for native companion clients
+    /// (e.g. Android companion mode dropping the WA Web `Origin` header).
+    pub media_http_profile: Option<wacore::download::MobileMediaHttpProfile>,
     /// `None` keeps the client's default prekey batch size.
     pub wanted_pre_key_count: Option<usize>,
     /// Optional `(burst, refill_per_minute)` override for outbound retry resends.
@@ -199,6 +202,7 @@ impl Default for ClientOptions {
             presence_policy: PresencePolicy::default(),
             noise_cert_policy: NoiseCertPolicy::default(),
             additional_static_media_hosts: Vec::new(),
+            media_http_profile: None,
             wanted_pre_key_count: None,
             resend_rate_limit: None,
             background_saver_interval: None,
@@ -377,6 +381,16 @@ impl ClientBuilder {
     /// Override automatic WhatsApp version selection.
     pub fn with_version_override(mut self, version: (u32, u32, u32)) -> Self {
         self.options.override_version = Some(version);
+        self
+    }
+
+    /// Set an explicit media HTTP/routing profile (e.g. native Android User-Agent
+    /// without `Origin: https://web.whatsapp.com`) for companion media uploads/downloads.
+    pub fn with_media_http_profile(
+        mut self,
+        profile: wacore::download::MobileMediaHttpProfile,
+    ) -> Self {
+        self.options.media_http_profile = Some(profile);
         self
     }
 
@@ -877,6 +891,7 @@ impl ClientBuilder {
                 additional_static_media_hosts: options
                     .additional_static_media_hosts
                     .into_boxed_slice(),
+                media_http_profile: options.media_http_profile,
                 offline_drain_permits: options.offline_drain_permits,
                 ..self
                     .extensions
@@ -1184,6 +1199,7 @@ pub(super) struct ClientExtensions {
     pub(super) plugin_host: Option<Arc<PluginHost>>,
     pub(super) noise_cert_policy: NoiseCertPolicy,
     pub(super) additional_static_media_hosts: Box<[wacore::download::MediaHost]>,
+    pub(super) media_http_profile: Option<wacore::download::MobileMediaHttpProfile>,
     pub(super) history_sync_admission: Option<Arc<dyn HistorySyncAdmission>>,
     pub(super) connect_admission: Option<Arc<dyn ConnectAdmission>>,
     pub(super) offline_drain_permits: usize,

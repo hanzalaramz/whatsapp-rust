@@ -547,6 +547,7 @@ impl Client {
             decrypt_failure_admission,
             noise_cert_policy,
             additional_static_media_hosts,
+            media_http_profile,
             history_sync_admission,
             connect_admission,
             offline_drain_permits,
@@ -598,6 +599,7 @@ impl Client {
             #[cfg(feature = "mobile-core")]
             mobile_handshake_attempts: AtomicU32::new(0),
             additional_static_media_hosts,
+            media_http_profile,
             shutdown_notifier: wacore::runtime::ShutdownNotifier::new(),
             connection_shutdown: std::sync::Mutex::new(wacore::runtime::ShutdownNotifier::new()),
             protocol_terminal_reason: std::sync::Mutex::new(None),

@@ -783,6 +783,7 @@ pub struct BotBuilder<
     event_delivery: EventDelivery,
     raw_handlers: Vec<Arc<dyn EventHandler>>,
     device_props_override: Option<DevicePropsOverride>,
+    client_profile: Option<wacore::client_profile::ClientProfile>,
     pair_code_options: Option<PairCodeOptions>,
     initial_push_name: Option<String>,
     _marker: PhantomData<(B, T, H, R)>,
@@ -808,6 +809,7 @@ impl BotBuilder<MissingBackend, DefaultTransportState, DefaultHttpState, Default
             event_delivery: EventDelivery::default(),
             raw_handlers: Vec::new(),
             device_props_override: None,
+            client_profile: None,
             pair_code_options: None,
             initial_push_name: None,
             _marker: PhantomData,
@@ -826,6 +828,7 @@ impl<B, T, H, R> BotBuilder<B, T, H, R> {
             event_delivery: self.event_delivery,
             raw_handlers: self.raw_handlers,
             device_props_override: self.device_props_override,
+            client_profile: self.client_profile,
             pair_code_options: self.pair_code_options,
             initial_push_name: self.initial_push_name,
             _marker: PhantomData,
@@ -1542,6 +1545,41 @@ impl<B, T, H, R> BotBuilder<B, T, H, R> {
         self
     }
 
+    /// Set the `ClientPayload.UserAgent` profile applied before connecting.
+    pub fn with_client_profile(mut self, profile: wacore::client_profile::ClientProfile) -> Self {
+        self.client_profile = Some(profile);
+        self
+    }
+
+    /// Set an explicit media HTTP/routing profile for companion media uploads/downloads.
+    pub fn with_media_http_profile(
+        mut self,
+        profile: wacore::download::MobileMediaHttpProfile,
+    ) -> Self {
+        self.client_builder = self.client_builder.with_media_http_profile(profile);
+        self
+    }
+
+    /// Apply a cohesive native Android companion identity (4-part Android version,
+    /// `ClientProfile::android`, `PlatformType::ANDROID_PHONE`, and native media
+    /// HTTP headers). Pair with [`Self::with_transport_factory_arc`] using
+    /// [`crate::AndroidCompanionConfig::build_tcp_transport_factory`] so the chat
+    /// connection uses raw TCP (`g.whatsapp.net:443`/`5222`) instead of WA Web's
+    /// WebSocket endpoint.
+    pub fn with_android_companion(
+        mut self,
+        config: &crate::AndroidCompanionConfig,
+    ) -> Result<Self, wacore::download::MobileMediaHttpProfileError> {
+        let media_profile = config.media_http_profile()?;
+        self.client_builder = self
+            .client_builder
+            .with_version_override(config.version_override_triple())
+            .with_media_http_profile(media_profile);
+        self.client_profile = Some(config.client_profile());
+        self.device_props_override = Some(config.device_props_override());
+        Ok(self)
+    }
+
     /// Configure pair code authentication to run automatically after connecting.
     ///
     /// When set, the pair code request will be sent automatically after establishing
@@ -1762,6 +1800,12 @@ impl BotBuilder<Provided, Provided, Provided, Provided> {
             );
             persistence_manager
                 .process_command(DeviceCommand::SetDeviceProps(override_))
+                .await;
+        }
+
+        if let Some(profile) = self.client_profile {
+            persistence_manager
+                .process_command(DeviceCommand::SetClientProfile(profile))
                 .await;
         }
 

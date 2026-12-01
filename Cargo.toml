@@ -174,8 +174,10 @@ zlib-rs = { version = "0.6.6", default-features = false, features = ["std", "rus
 [features]
 # Mobile protocol and SDK using host-supplied runtime, clock, HTTP and storage.
 mobile-core = ["wacore/mobile", "instance-clock", "dep:subtle", "whatsapp-rust-sqlite-storage?/mobile"]
+# Raw Tokio TCP byte-stream transport (usable for both primary mobile and native Android companions).
+tokio-tcp-transport = ["tokio-transport", "whatsapp-rust-tokio-transport/tcp"]
 # Optional native adapter; browser/embedded hosts supply their own transport.
-mobile-transport-native = ["mobile-core", "tokio-transport", "whatsapp-rust-tokio-transport/tcp"]
+mobile-transport-native = ["mobile-core", "tokio-tcp-transport"]
 instance-clock = ["wacore/instance-clock", "whatsapp-rust-sqlite-storage?/instance-clock"]
 # Source-qualified group parsing requires explicit effective account facts.
 # Kept opt-in to preserve the default runtime footprint.

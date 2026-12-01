@@ -1060,7 +1060,7 @@ impl Client {
         {
             return Err(MediaProfileError::MissingSession);
         }
-        Ok(None)
+        Ok(self.media_http_profile.clone())
     }
     pub(crate) fn media_http_client(
         &self,

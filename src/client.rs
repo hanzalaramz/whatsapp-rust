@@ -2136,6 +2136,7 @@ pub struct Client {
     #[cfg(feature = "mobile-core")]
     pub(crate) mobile_handshake_attempts: AtomicU32,
     pub(crate) additional_static_media_hosts: Box<[wacore::download::MediaHost]>,
+    pub(crate) media_http_profile: Option<wacore::download::MobileMediaHttpProfile>,
     /// Terminal shutdown (process-wide). Fired by shutdown, logout or synchronous drop cleanup.
     /// Long-lived subscribers that must outlive reconnect cycles (saver,
     /// device registry cleanup) subscribe here.

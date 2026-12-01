@@ -3019,7 +3019,7 @@ mod tests {
 /// `cb9fbf172507626948fbc3611d0a6fb00bb3a0f1` uses an adapted Web Origin in
 /// `LiveMediaConnectionService.tryUpload`; select that Origin explicitly via
 /// [`Self::new`] rather than inheriting it into the native profile.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct MobileMediaHttpProfile {
     user_agent: std::sync::Arc<str>,
     origin: Option<std::sync::Arc<str>>,

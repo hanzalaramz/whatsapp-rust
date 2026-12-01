@@ -10,7 +10,7 @@ pub use whatsapp_rust_tokio_transport::{
     TokioWebSocketTransportFactory, default_tls_connector, from_websocket,
 };
 
-#[cfg(feature = "mobile-transport-native")]
+#[cfg(feature = "tokio-tcp-transport")]
 pub use whatsapp_rust_tokio_transport::{TokioTcpTransportFactory, from_byte_stream};
 
 #[cfg(test)]

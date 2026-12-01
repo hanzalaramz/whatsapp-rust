@@ -143,12 +143,17 @@ fn build_base_client_payload(
             proto.platform = Some(profile.user_agent_platform);
             proto.release_channel = Some(wa::client_payload::user_agent::ReleaseChannel::RELEASE);
             proto.app_version = waproto::protobuf::MessageField::some(app_version);
-            proto.mcc = Some("000".to_string());
-            proto.mnc = Some("000".to_string());
+            proto.mcc = Some(profile.mcc.clone().unwrap_or_else(|| "000".to_string()));
+            proto.mnc = Some(profile.mnc.clone().unwrap_or_else(|| "000".to_string()));
             proto.os_version = Some(profile.os_version.clone());
             proto.manufacturer = Some(profile.manufacturer.clone());
             proto.device = Some(profile.device.clone());
-            proto.os_build_number = Some(profile.os_version.clone());
+            proto.os_build_number = Some(
+                profile
+                    .os_build_number
+                    .clone()
+                    .unwrap_or_else(|| profile.os_version.clone()),
+            );
             proto.locale_language_iso6391 = Some(profile.locale_language.clone());
             proto.locale_country_iso31661_alpha2 = Some(profile.locale_country.clone());
             proto.phone_id = profile.phone_id.clone();
@@ -874,6 +879,7 @@ impl Device {
             proto.primary = Some(self.app_version_primary);
             proto.secondary = Some(self.app_version_secondary);
             proto.tertiary = Some(self.app_version_tertiary);
+            proto.quaternary = self.client_profile.app_version_quaternary;
             proto
         };
         let mut payload = build_base_client_payload(app_version, &self.client_profile);
@@ -896,6 +902,7 @@ impl Device {
             proto.primary = Some(self.app_version_primary);
             proto.secondary = Some(self.app_version_secondary);
             proto.tertiary = Some(self.app_version_tertiary);
+            proto.quaternary = self.client_profile.app_version_quaternary;
             proto
         };
         let mut payload = build_base_client_payload(app_version, &self.client_profile);
@@ -903,12 +910,21 @@ impl Device {
         let device_props_bytes = waproto::codec::device_props_to_vec(&self.device_props);
 
         let version = &payload.user_agent.app_version;
-        let version_str = format!(
-            "{}.{}.{}",
-            version.primary.unwrap_or(0),
-            version.secondary.unwrap_or(0),
-            version.tertiary.unwrap_or(0)
-        );
+        let version_str = match version.quaternary {
+            Some(q) => format!(
+                "{}.{}.{}.{}",
+                version.primary.unwrap_or(0),
+                version.secondary.unwrap_or(0),
+                version.tertiary.unwrap_or(0),
+                q
+            ),
+            None => format!(
+                "{}.{}.{}",
+                version.primary.unwrap_or(0),
+                version.secondary.unwrap_or(0),
+                version.tertiary.unwrap_or(0)
+            ),
+        };
         let build_hash = crate::crypto::md5_digest(version_str.as_bytes());
 
         let reg_data = {
