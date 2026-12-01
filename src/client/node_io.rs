@@ -375,6 +375,49 @@ impl Client {
         // Frame decoder to parse incoming data
         let mut frame_decoder = wacore::framing::FrameDecoder::new();
         let shutdown = self.connection_shutdown_signal();
+
+        // Drain any bytes that arrived in the same TCP read as `ServerHello`
+        // (common on Noise IK 0-RTT reconnects where `<success>` follows
+        // `ServerHello` back-to-back).
+        let initial_rx = self
+            .initial_rx_bytes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .take();
+        if let Some(data) = initial_rx
+            && !data.is_empty()
+        {
+            let wire_bytes = self.feed_received_data(&mut frame_decoder, data);
+            let mut frames_in_batch: u32 = 0;
+            while let Some(encrypted_frame) = frame_decoder.decode_frame() {
+                if let Some(node) = self.decrypt_frame(&noise_socket, encrypted_frame) {
+                    if self.processes_inline(node.get()) {
+                        self.process_decrypted_node_scoped(node, &shutdown).await;
+                    } else {
+                        let client = self.clone();
+                        let shutdown = shutdown.clone();
+                        self.runtime.spawn_detached(Box::pin(async move {
+                            client.process_decrypted_node_scoped(node, &shutdown).await;
+                        }));
+                    }
+                }
+                if shutdown.is_fired() || self.expected_session_disconnect(Ordering::Relaxed) {
+                    self.stats.record_recv_batch_with(
+                        wire_bytes,
+                        frames_in_batch + 1,
+                        || self.runtime.monotonic_time(),
+                    );
+                    return Ok(ReadLoopExit::Expected);
+                }
+                frames_in_batch += 1;
+            }
+            self.stats.record_recv_batch_with(
+                wire_bytes,
+                frames_in_batch,
+                || self.runtime.monotonic_time(),
+            );
+        }
+
         // Subscribe once: a fresh wait_for_shutdown() inside the select allocated an
         // event_listener on every frame. The signal is one-shot, so a single pinned
         // listener still catches an in-loop firing.

@@ -2171,6 +2171,10 @@ pub struct Client {
     /// is a clone or a store, so a sync lock makes holding it across an `.await`
     /// a compile error on the send path rather than a review question.
     pub(crate) noise_socket: Arc<std::sync::Mutex<Option<Arc<NoiseSocket>>>>,
+    /// Trailing bytes read from the transport during the Noise handshake (e.g.
+    /// `<success>` arriving in the same TCP read as an IK `ServerHello`),
+    /// consumed at the start of `read_messages_loop_inner`.
+    pub(crate) initial_rx_bytes: std::sync::Mutex<Option<bytes::Bytes>>,
 
     /// Pending IQ/ack response waiters keyed by request id.
     ///

@@ -613,6 +613,7 @@ impl Client {
             transport_events: Mutex::new(None),
             transport_factory,
             noise_socket: Arc::new(std::sync::Mutex::new(None)),
+            initial_rx_bytes: std::sync::Mutex::new(None),
 
             response_waiters: Arc::new(std::sync::Mutex::new(
                 ResponseWaiterMap::with_stream_counter(Arc::clone(&stream_waiter_count)),
@@ -1779,9 +1780,10 @@ impl Client {
                         session,
                         attempt,
                     )
-                    .await;
+                    .await
+                    .map(|socket| (socket, bytes::Bytes::new()));
                 }
-                handshake::do_handshake_with_cert_policy(
+                handshake::do_handshake_with_cert_policy_and_trailing(
                     self.runtime.clone(),
                     &self.persistence_manager,
                     &self.ik_handshake_failures,
@@ -1805,8 +1807,8 @@ impl Client {
             self.close_transport_bounded(&transport).await;
             return Err(ConnectError::Shutdown);
         };
-        let noise_socket = match handshake_result {
-            Ok(socket) => socket,
+        let (noise_socket, trailing_bytes) = match handshake_result {
+            Ok(pair) => pair,
             Err(e) => {
                 self.close_transport_bounded(&transport).await;
                 return Err(e.into());
@@ -1846,6 +1848,11 @@ impl Client {
             *self.transport.lock().await = Some(transport);
             *self.transport_events.lock().await = Some(transport_events);
             *self.noise_socket.lock().unwrap_or_else(|p| p.into_inner()) = Some(noise_socket);
+            *self
+                .initial_rx_bytes
+                .lock()
+                .unwrap_or_else(|p| p.into_inner()) =
+                (!trailing_bytes.is_empty()).then_some(trailing_bytes);
 
             // Nothing has been announced yet, so undoing the publish is the
             // whole retraction.
@@ -1854,6 +1861,10 @@ impl Client {
                     let orphan = self.transport.lock().await.take();
                     *self.transport_events.lock().await = None;
                     *self.noise_socket.lock().unwrap_or_else(|p| p.into_inner()) = None;
+                    *self
+                        .initial_rx_bytes
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner()) = None;
                     Some((orphan, refusal))
                 }
                 None => match self.publish_connection(attempt) {
@@ -1862,6 +1873,10 @@ impl Client {
                         let orphan = self.transport.lock().await.take();
                         *self.transport_events.lock().await = None;
                         *self.noise_socket.lock().unwrap_or_else(|p| p.into_inner()) = None;
+                        *self
+                            .initial_rx_bytes
+                            .lock()
+                            .unwrap_or_else(|p| p.into_inner()) = None;
                         Some((orphan, refusal))
                     }
                 },

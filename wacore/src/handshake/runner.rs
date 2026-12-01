@@ -149,6 +149,9 @@ pub struct HandshakeSuccess {
     pub write_cipher: NoiseCipher,
     pub read_cipher: NoiseCipher,
     pub server_cert_chain: Option<VerifiedServerCertChain>,
+    /// Any trailing bytes read from the transport after `ServerHello` (e.g.
+    /// `<success>` arriving in the same TCP segment as an IK `ServerHello`).
+    pub trailing_bytes: bytes::Bytes,
 }
 
 #[cfg_attr(
@@ -194,6 +197,7 @@ pub async fn run_xx_handshake(
         write_cipher: outcome.write_cipher,
         read_cipher: outcome.read_cipher,
         server_cert_chain: outcome.server_cert_chain,
+        trailing_bytes: frame_decoder.take_remaining(),
     })
 }
 
@@ -237,6 +241,7 @@ pub async fn run_ik_handshake(
                 write_cipher: out.write_cipher,
                 read_cipher: out.read_cipher,
                 server_cert_chain: None,
+                trailing_bytes: frame_decoder.take_remaining(),
             })
         }
         IkServerHelloOutcome::Fallback(inputs) => {
@@ -262,6 +267,7 @@ pub async fn run_ik_handshake(
                 write_cipher: outcome.write_cipher,
                 read_cipher: outcome.read_cipher,
                 server_cert_chain: outcome.server_cert_chain,
+                trailing_bytes: frame_decoder.take_remaining(),
             })
         }
     }

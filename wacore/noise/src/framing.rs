@@ -243,6 +243,20 @@ impl FrameDecoder {
         }
     }
 
+    /// Drains any unconsumed bytes buffered after the last decoded frame.
+    ///
+    /// On raw TCP transports (e.g. Noise IK 0-RTT), the server's `ServerHello`
+    /// and first encrypted post-handshake frames (`<success>`, `<ib>`, …) often
+    /// arrive in the same `read_buf`. Preserving these trailing bytes prevents
+    /// dropping frame 0 and desynchronizing the Noise read nonce counter.
+    pub fn take_remaining(&mut self) -> Bytes {
+        if self.buffer.is_empty() {
+            Bytes::new()
+        } else {
+            self.buffer.split().freeze()
+        }
+    }
+
     pub fn decode_frame(&mut self) -> Option<BytesMut> {
         if self.buffer.len() < FRAME_LENGTH_SIZE {
             return None;
