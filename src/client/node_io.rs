@@ -410,6 +410,11 @@ impl Client {
                     return Ok(ReadLoopExit::Expected);
                 }
                 frames_in_batch += 1;
+                if frames_in_batch.is_multiple_of(self.runtime.yield_frequency())
+                    && let Some(yield_fut) = self.runtime.yield_now()
+                {
+                    yield_fut.await;
+                }
             }
             self.stats.record_recv_batch_with(
                 wire_bytes,

@@ -2537,6 +2537,10 @@ impl Client {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .take();
+        *self
+            .initial_rx_bytes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner()) = None;
         // Stop the noise sender explicitly rather than leaving it to the last
         // `Arc` clone. Its callers hold the socket across their awaits, so a
         // send parked on a dead transport keeps the task — and the transport's
