@@ -205,6 +205,13 @@ impl Client {
         tracing::instrument(name = "wa.send.unified_session", level = "debug", skip_all)
     )]
     pub(crate) async fn send_unified_session(&self) {
+        // `<ib><unified_session>` is WhatsApp Web telemetry. A native companion
+        // presents itself as the mobile app, so it must not send Web-only stanzas.
+        #[cfg(feature = "mobile-core")]
+        if self.mobile_companion_session().is_some() {
+            debug!(target: "Client/UnifiedSession", "Skipping: native companion");
+            return;
+        }
         if !self.is_socket_connected() {
             debug!(target: "Client/UnifiedSession", "Skipping: not connected");
             return;

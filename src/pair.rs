@@ -1043,6 +1043,18 @@ mod tests {
             .account_signature_key
             .clone_from(&account.account_signature_key);
         assert_eq!(&proof, account);
+
+        // Nothing Web-only follows the ACK on the pairing socket: the server
+        // removed native companions (516) right after it on some accounts.
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        for frame in crate::test_utils::decrypt_wire_frames(&f.transport.sent(), &[0; 32]) {
+            let unpacked = wacore_binary::util::unpack(&frame).unwrap();
+            let node = wacore_binary::OwnedNodeRef::new(unpacked.into_owned()).unwrap();
+            assert!(
+                node.get().get_optional_child("unified_session").is_none(),
+                "native companion sent Web unified_session telemetry"
+            );
+        }
     }
 
     #[cfg(feature = "mobile-core")]
