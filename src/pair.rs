@@ -1029,6 +1029,11 @@ mod tests {
         let frames = crate::test_utils::decrypt_wire_frames(&f.transport.sent(), &[0; 32]);
         let unpacked = wacore_binary::util::unpack(&frames[0]).unwrap();
         let ack = wacore_binary::OwnedNodeRef::new(unpacked.into_owned()).unwrap();
+        // The server address is a JID on the wire, as in every other IQ.
+        assert!(matches!(
+            ack.get().get_attr("to"),
+            Some(wacore_binary::node::ValueRef::Jid(_))
+        ));
         let identity = ack
             .get()
             .get_optional_child("pair-device-sign")

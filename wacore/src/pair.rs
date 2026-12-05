@@ -11,7 +11,7 @@ use hmac::{Hmac, Mac};
 
 use sha2::Sha256;
 use wacore_binary::builder::NodeBuilder;
-use wacore_binary::{Jid, SERVER_JID};
+use wacore_binary::{Jid, SERVER_JID, Server};
 use wacore_binary::{Node, NodeRef};
 use waproto::whatsapp as wa;
 use waproto::whatsapp::ADVEncryptionType;
@@ -202,11 +202,9 @@ impl PairUtils {
             .attrs([("code", code.to_string()), ("text", text.to_string())])
             .build();
         NodeBuilder::new("iq")
-            .attrs([
-                ("to", SERVER_JID.to_string()),
-                ("type", "error".to_string()),
-                ("id", req_id.to_string()),
-            ])
+            .attr("to", Jid::new("", Server::Pn))
+            .attr("type", "error")
+            .attr("id", req_id)
             .children([error_node])
             .build()
     }
@@ -405,12 +403,13 @@ impl PairUtils {
                 .bytes(self_signed_identity_bytes)
                 .build()])
             .build();
+        // `to` goes out as a JID, like every other IQ: as a plain string it is
+        // encoded as a dictionary token instead, a shape WA Web, whatsmeow and
+        // Baileys never send.
         NodeBuilder::new("iq")
-            .attrs([
-                ("to", SERVER_JID.to_string()),
-                ("id", req_id.to_string()),
-                ("type", "result".to_string()),
-            ])
+            .attr("to", Jid::new("", Server::Pn))
+            .attr("id", req_id)
+            .attr("type", "result")
             .children([response_content])
             .build()
     }
